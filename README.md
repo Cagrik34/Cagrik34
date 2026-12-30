@@ -1,13 +1,16 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Cagrik34/Cagrik34/main/github_banner.jpg" alt="Çağrı Giray Keşan (Cagri Giray Kesan), Full-Stack & AI Systems Developer" width="100%" />
+  <img src="https://raw.githubusercontent.com/Cagrik34/Cagrik34/main/github_banner.jpg" alt="Çağrı Giray Keşan (Cagri Giray Kesan), Full-Stack & AI Engineer" width="100%" />
 
   <h1>Çağrı Giray Keşan</h1>
 
-  <h3>Full-Stack & AI Systems Developer</h3>
+  <h3>Full-Stack & AI Engineer</h3>
 
-  <p>I build client-side web applications, developer tools, and hybrid retrieval-augmented generation (RAG) systems.<br/>My focus is deterministic grounding and local-first architecture.</p>
+  <p>
+    Building end-to-end software systems at the intersection of modern web development, applied AI, and software architecture.<br/>
+    Focused on hybrid RAG, local-first AI systems, developer tooling, and engineering automation.
+  </p>
 
-  <p>Based in Istanbul · Open to full-time Software Engineer roles (hybrid or remote)</p>
+  <p>Based in Istanbul, Türkiye · Open-Source Contributor</p>
 </div>
 
 ## Tech Stack
@@ -32,86 +35,112 @@
 
 ## Open-Source Contributions
 
-| Repository | PR | Contribution |
+Independent contributions merged into the official Microsoft and Google open-source repositories.
+
+| Repository | Pull Request | Contribution |
 | :--- | :--- | :--- |
-| [microsoft/PhiCookBook](https://github.com/microsoft/PhiCookBook) | [#571](https://github.com/microsoft/PhiCookBook/pull/571) (merged) | Local hybrid RAG recipe: SQLite FTS5 BM25 and `phi-4-mini` inference through the Foundry Local SDK. |
-| [google-gemini/cookbook](https://github.com/google-gemini/cookbook) | [#1347](https://github.com/google-gemini/cookbook/pull/1347) (merged) | Local hybrid RAG recipe: SQLite FTS5 BM25 and `gemini-embedding-001`, fused with Reciprocal Rank Fusion (k=60), with grounded synthesis through the `google-genai` Interactions API. |
+| [microsoft/PhiCookBook](https://github.com/microsoft/PhiCookBook) | [#571](https://github.com/microsoft/PhiCookBook/pull/571) · Merged | Local hybrid RAG reference implementation using SQLite FTS5 (BM25), dense retrieval, Reciprocal Rank Fusion, grounded citations, and Phi-4-mini through Microsoft Foundry Local SDK. |
+| [google-gemini/cookbook](https://github.com/google-gemini/cookbook) | [#1347](https://github.com/google-gemini/cookbook/pull/1347) · Merged | Hybrid RAG reference implementation combining SQLite FTS5 (BM25), Gemini embeddings, Reciprocal Rank Fusion, and grounded answer synthesis. |
 
-## Experience
-
-**Artificial Intelligence Intern, Microsoft** · May 2026 – Aug 2026 · Remote<br/>
-AI Innovators Summer Program. Built Zenith AI, a local RAG assistant on the Foundry Local SDK, with hybrid retrieval (dense embeddings + SQLite FTS5 BM25 via RRF), SSE streaming, and an automated evaluation benchmark suite.
-
-**Frontend Development Intern, Turknet** · May 2025 – Dec 2025 · Hybrid<br/>
-Built production interfaces with live user traffic using React, Next.js, and TypeScript. Implemented Figma designs as responsive components, managed global state with Redux, added feature toggles for production releases, and integrated REST APIs within an Agile/Scrum team.
-
-**Earlier:** Frontend Intern (volunteer), ONFTECH, 2024 · IT Intern, Paynet Ödeme Hizmetleri, 2022 – 2023
+I am proud to have contributed to Microsoft's PhiCookBook and Google's Gemini Cookbook, both meaningful milestones in my open-source engineering journey.
 
 ## Selected Projects
 
-### [Hybrid RAG Issue & PR Assistant](https://github.com/Cagrik34/hybrid-rag-action)
-GitHub Action ([Marketplace](https://github.com/marketplace/actions/hybrid-rag-issue-pr-assistant)) · Node.js 24 · `@vercel/ncc` · Okapi BM25 · dense vectors · RRF
+### [Zenith AI | Local-First Full-Stack RAG Assistant](https://github.com/Cagrik34/microsoft-foundry-local-rag-assistant)
 
-- Triages issues and pull requests by fusing Okapi BM25 with dense semantic embeddings through Reciprocal Rank Fusion (k=60).
-- Uses Markdown AST-aware chunking to return verifiable line-span citations (`[file#L<start>-L<end>]`).
-- Ships as a single dependency-free bundle via `@vercel/ncc`.
+`Python` · `FastAPI` · `React` · `TypeScript` · `Foundry Local SDK` · `SQLite FTS5` · `Docker`
 
-### [Zenith AI: Local RAG Assistant](https://github.com/Cagrik34/microsoft-foundry-local-rag-assistant)
-Python · FastAPI · React 18 · TypeScript · Foundry Local SDK · SQLite FTS5 · Docker
+An open-source, privacy-focused full-stack Retrieval-Augmented Generation (RAG) assistant initially developed during the Microsoft Türkiye AI Innovators Summer Program and independently extended beyond the program.
 
-- Runs `phi-4-mini` (3.8B) and `qwen3-embedding-0.6b` (1024-d) on-device, with no external API calls and no data leaving the machine.
-- Combines dense retrieval and FTS5 BM25 with RRF (k=60). Streams tokens over SSE and supports offline speech-to-text with `faster-whisper`.
-- Includes an automated evaluation suite (`tests/test_evaluation_benchmark.py`). On the repository's internal benchmark: 89.4% composite score, 96.2% faithfulness, 100% groundedness.
+- On-device inference using Phi-4-mini and Qwen3 embedding models.
+- Hybrid retrieval combining SQLite FTS5 (BM25), dense embeddings, and Reciprocal Rank Fusion (RRF).
+- Modular React frontend and asynchronous FastAPI backend with real-time SSE streaming.
+- Structure-aware document ingestion, grounded citations, and interactive source references.
+- Automated evaluation workflows for retrieval quality, faithfulness, groundedness, and response reliability.
+- Offline speech recognition using faster-whisper and text-to-speech capabilities.
 
-### [Zenith Istanbul: Codebase Topology Visualizer and CI Gate](https://github.com/Cagrik34/zenith-istanbul)
-JavaScript (ESM) · Node.js · Three.js · Tarjan SCC · zero dependencies · [Live demo](https://cagrik34.github.io/zenith-istanbul/)
+[Repository](https://github.com/Cagrik34/microsoft-foundry-local-rag-assistant)
 
-- Statically analyzes JavaScript and TypeScript dependencies and renders the module graph as an interactive 3D scene.
-- Detects circular dependencies with Tarjan's SCC algorithm in O(V+E) and generates decoupled TypeScript contract interfaces.
-- Audits architectural boundaries against CWE-668, CWE-200, and CWE-798. Runs headless in CI (`--fail-on-cycle --fail-on-leak`).
-- Local analysis has no CDN dependencies and no telemetry. Covered by 48 unit and integration tests (48/48 passing).
+### [Hybrid RAG Issue & PR Assistant | GitHub Action](https://github.com/Cagrik34/hybrid-rag-action)
 
-### [Zenith Atlas: Quantitative Analytics Terminal](https://github.com/Cagrik34/zenith-atlas)
-React 19 · TypeScript 5.8 · Vite 6 · Web Workers · PWA · IndexedDB · [Live demo](https://cagrik34.github.io/zenith-atlas/)
+`Node.js 24` · `GitHub Actions` · `GitHub Models` · `BM25` · `RRF` · `@vercel/ncc`
 
-- Runs entirely in the browser over 1,051 TEFAS funds plus BIST, FX, and macro data. Portfolio data stays on the device.
-- Implements 11 quantitative engines, including Black-Litterman, HRP, and a 10,000-path Monte Carlo, executed in Web Workers.
-- Exports a 4-page A4 PDF report. Covered by 23 Vitest tests (23/23 passing).
+An open-source GitHub Action for repository-aware issue and pull request automation, published on GitHub Marketplace.
 
-### [Zenith Nexus: Local-First Developer Toolkit](https://github.com/Cagrik34/zenith-nexus)
-React 19 · TypeScript 5.8 · Vite 6 · Web Workers · SQLite FTS5 · Vitest · [Live demo](https://cagrik34.github.io/zenith-nexus/)
+- Combines Okapi BM25 with deterministic token and bigram feature-vector retrieval using cosine similarity.
+- Applies Reciprocal Rank Fusion to combine retrieval rankings.
+- Uses structure-aware Markdown chunking and repository line-range citations.
+- Integrates GitHub Models inference with an observable deterministic fallback.
+- Executes natively on Node.js 24 through a standalone bundled distribution.
+- Includes prompt-injection defense boundaries, dependency auditing, and CI-enforced bundle synchronization.
+- Provides Python reference integrations for LangChain, LlamaIndex, Dify, Haystack, and  [GitHub Marketplace](https://github.com/marketplace/actions/hybrid-rag-issue-pr-assistant)
 
-- **RepoSense:** real-time AST codebase topology.
-- **DevForge:** JSON-to-TypeScript/Zod conversion, cURL translation, WASM sandbox.
-- **MindVault:** note search with SQLite FTS5 BM25.
+### [Zenith Istanbul | 3D Software Architecture Visualizer & CI Gatekeeper](https://github.com/Cagrik34/zenith-istanbul)
 
-Also: [Real-Time Face Emotion & Intensity System](https://github.com/Cagrik34/RealTime-Face-Emotion-Recognition) (Python, TensorFlow/Keras, OpenCV)
+`JavaScript` · `Node.js` · `Three.js` · `WebGL` · `Graph Theory` · `CI/CD`
 
-## Writing
+An open-source, local-first software architecture visualization and static code analysis tool inspired by the urban topology of Istanbul.
 
-- 📖 **[Medium]** [Hybrid RAG with SQLite FTS5 and Reciprocal Rank Fusion](https://medium.com/@cagrigiraykesan/i-ditched-cloud-vector-databases-for-sqlite-fts5-and-my-rag-pipeline-got-10x-better-05b79764adad)
-- 📝 **[DEV.to]** [I Ditched Cloud Vector Databases for SQLite FTS5](https://dev.to/cagrik34/i-ditched-cloud-vector-databases-for-sqlite-fts5-and-my-rag-pipeline-got-10x-better-759)
-- 💬 **[GitHub Discussion #205923]** [Deterministic BM25 and Dense Semantic Fusion for Repository Triage](https://github.com/community/community/discussions/205923)
+- Transforms JavaScript and TypeScript codebase dependencies into interactive 3D visualizations.
+- Detects circular dependencies using an iterative implementation of Tarjan's Strongly Connected Components (SCC) algorithm.
+- Includes architectural boundary validation and security-oriented static analysis.
+- Provides headless command-line validation and standalone HTML reporting for CI/CD workflows.
+- Uses locally bundled resources to support offline execution.
 
-## Skills
+[Repository](https://github.com/Cagrik34/zenith-istanbul) · [Live Demo](https://cagrik34.github.io/zenith-istanbul/)
 
-- **Frontend & Systems:** React 19, Next.js, TypeScript, JavaScript, Redux Toolkit, Tailwind CSS, Vite, Three.js, Web Workers
-- **Backend & Data:** Python, FastAPI, Node.js, Express, REST APIs, SQLite (FTS5), PostgreSQL, MongoDB, Docker
-- **AI & Retrieval:** Hybrid Search (BM25 + Dense Vectors), Reciprocal Rank Fusion (RRF), RAG, SLM On-Device Inference
-- **Engineering Tools:** Git, GitHub Actions, Vitest, Jira, Agile/Scrum
+### [Zenith Nexus | Local-First Developer Intelligence Platform](https://github.com/Cagrik34/zenith-nexus)
 
-## Education & Programs
+`React` · `TypeScript` · `Vite` · `Web Workers` · `SQLite FTS5` · `WebAssembly` · `Vitest`
 
-- 🎓 **Istanbul University** &bull; Web Design & Coding *(2025 – Present)*
-- 🎓 **Istanbul Beykent University** &bull; Associate Degree in Computer Programming *(GPA: 3.61/4.00)*
-- 🌟 **Aspire Leaders Program (2026)** &bull; Global Finalist *(Top 10,588 of 50,284 worldwide)*, CEO Letter of Recognition
-- 📜 **McKinsey.org Forward Program (2026)** &bull; MECE Framework & Structured Problem Solving
-- 🌐 **HUAWEI Bootcamp & GDG Build With AI Türkiye** &bull; Machine Learning & Applied AI Participant
+An open-source, browser-native developer intelligence platform combining codebase analysis, knowledge management, and developer utilities.
+
+- **RepoSense:** Codebase dependency analysis and interactive topology visualization.
+- **MindVault:** Local technical note and code snippet management using SQLite FTS5 and BM25.
+- **DevForge:** JSON-to-TypeScript and Zod generation, cURL-to-Fetch translation, and WebAssembly-based execution.
+- Browser-native computation, modular frontend architecture, error boundaries, and automated testing.
+
+[Repository](https://github.com/Cagrik34/zenith-nexus) · [Live Demo](https://cagrik34.github.io/zenith-nexus/)
+
+### [Zenith Atlas | Local-First Quantitative Analytics Platform](https://github.com/Cagrik34/zenith-atlas)
+
+`React` · `TypeScript` · `Vite` · `Web Workers` · `IndexedDB` · `Canvas API` · `PWA`
+
+An open-source, browser-native quantitative financial analytics platform designed around client-side computation and local data storage.
+
+- Quantitative portfolio analysis using Black-Litterman allocation, Hierarchical Risk Parity (HRP), and Monte Carlo simulation.
+- Modular portfolio risk assessment, macroeconomic analysis, and financial data processing.
+- Interactive financial visualization using Canvas-based rendering and Squarified Treemaps.
+- Web Worker-based computation, client-side PDF reporting, and automated testing.
+
+[Repository](https://github.com/Cagrik34/zenith-atlas) · [Live Demo](https://cagrik34.github.io/zenith-atlas/)
+
+### Additional Projects
+
+- [Real-Time Facial Expression Classification | CNN & OpenCV](https://github.com/Cagrik34/RealTime-Face-Emotion-Recognition): Computer vision, Python, TensorFlow/Keras, OpenCV, Tkinter, and SQLite.
+
+## Technical Writing
+
+Exploring hybrid retrieval architectures, lexical and semantic search, information retrieval, rank fusion, and infrastructure trade-offs in applied AI systems.
+
+- [Medium: Hybrid RAG with SQLite FTS5 and Reciprocal Rank Fusion](https://medium.com/@cagrigiraykesan/i-ditched-cloud-vector-databases-for-sqlite-fts5-and-my-rag-pipeline-got-10x-better-05b79764adad)
+- [DEV Community: I Ditched Cloud Vector Databases for SQLite FTS5](https://dev.to/cagrik34/i-ditched-cloud-vector-databases-for-sqlite-fts5-and-my-rag-pipeline-got-10x-better-759)
+
+## Engineering Focus
+
+- **Full-Stack Engineering:** React, Next.js, TypeScript, Python, FastAPI, Node.js, and REST APIs.
+- **Applied AI & Information Retrieval:** Hybrid RAG, BM25, dense embeddings, Reciprocal Rank Fusion, on-device inference, grounded citations, and AI evaluation.
+- **Software Architecture:** Local-first systems, static code analysis, dependency graphs, and architectural validation.
+- **Developer Tooling & Automation:** GitHub Actions, CI/CD, Docker, automated testing, and open-source development.
+
+My engineering approach emphasizes reliability, performance, privacy, maintainability, and verifiable software behavior.
 
 ## Contact
 
+For professional inquiries, technical discussions, and open-source collaborations, feel free to connect with me on [LinkedIn](https://www.linkedin.com/in/cagrigiraykesan).
+
 <p align="left">
-  <a href="mailto:cagrigiraykesan@gmail.com">cagrigiraykesan@gmail.com</a> &bull;
   <a href="https://www.linkedin.com/in/cagrigiraykesan">LinkedIn</a> &bull;
-  <a href="https://github.com/Cagrik34">GitHub</a>
+  <a href="https://medium.com/@cagrigiraykesan">Medium</a> &bull;
+  <a href="https://dev.to/cagrik34">DEV Community</a>
 </p>
