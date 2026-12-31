@@ -1,233 +1,647 @@
-name: ⚡ Centralized Personal Projects Master CI & Security Matrix
+name: Centralized Personal Projects CI & Security Matrix
 
 on:
   schedule:
-    - cron: '0 3 * * *' # Daily at 03:00 UTC (06:00 TRT)
+    - cron: '0 3 * * *'
+
   workflow_dispatch:
     inputs:
       target_project:
-        description: 'Select project to audit (or "all" for 360 matrix)'
+        description: Select project to validate
         required: true
-        default: 'all'
+        default: all
         type: choice
         options:
-          - 'all'
-          - 'zenith-nexus'
-          - 'zenith-atlas'
-          - 'microsoft-foundry-local-rag-assistant'
-          - 'hybrid-rag-action'
-          - 'python-utilities'
+          - all
+          - zenith-nexus
+          - zenith-atlas
+          - zenith-istanbul
+          - microsoft-foundry-local-rag-assistant
+          - hybrid-rag-action
+          - python-utilities
 
 permissions:
   contents: read
 
+concurrency:
+  group: master-projects-ci-${{ github.ref }}-${{ inputs.target_project || 'all' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # -------------------------------------------------------------
-  # 1. Zenith Nexus (Developer Intelligence OS)
+  # 1. Zenith Nexus
   # -------------------------------------------------------------
   audit-zenith-nexus:
-    name: ⚡ Zenith Nexus (Vitest, TS, Security & Bundle)
+    name: Zenith Nexus
     runs-on: ubuntu-latest
-    if: ${{ github.event.inputs.target_project == 'all' || github.event.inputs.target_project == 'zenith-nexus' || github.event_name != 'workflow_dispatch' }}
+    timeout-minutes: 30
+
+    if: >-
+      github.event_name == 'schedule' ||
+      inputs.target_project == 'all' ||
+      inputs.target_project == 'zenith-nexus'
+
+    outputs:
+      security: ${{ steps.security.outcome }}
+      tests: ${{ steps.tests.outcome }}
+      typecheck: ${{ steps.typecheck.outcome }}
+      build: ${{ steps.build.outcome }}
+
     steps:
-      - name: 📥 Checkout Zenith Nexus
-        uses: actions/checkout@v5
+      - name: Checkout Zenith Nexus
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/zenith-nexus
+          persist-credentials: false
 
-      - name: ⚙️ Setup Node.js 22 LTS
-        uses: actions/setup-node@v5
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
-          cache: 'npm'
+          node-version: '22'
+          package-manager-cache: false
 
-      - name: 📦 Install Dependencies
+      - name: Install locked dependencies
         run: npm ci
 
-      - name: 🔒 High-Severity Security Vulnerability Audit
-        run: npm audit --audit-level=high
+      - name: Dependency security audit
+        id: security
         continue-on-error: true
-
-      - name: 🔍 Static Type Checking
-        run: npx tsc -b
-
-      - name: 🧪 Execute Vitest Test Suite
-        run: npm test -- --run
-
-      - name: 🏗️ Compile Optimized Production Bundle
-        run: npm run build
-
-  # -------------------------------------------------------------
-  # 2. Zenith Atlas (Quant Analytics Terminal)
-  # -------------------------------------------------------------
-  audit-zenith-atlas:
-    name: 📊 Zenith Atlas (Quant Engines, Security & PWA)
-    runs-on: ubuntu-latest
-    if: ${{ github.event.inputs.target_project == 'all' || github.event.inputs.target_project == 'zenith-atlas' || github.event_name != 'workflow_dispatch' }}
-    steps:
-      - name: 📥 Checkout Zenith Atlas
-        uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/zenith-atlas
-
-      - name: ⚙️ Setup Node.js 22 LTS
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: 📦 Install Dependencies
-        run: npm ci
-
-      - name: 🔒 High-Severity Security Vulnerability Audit
         run: npm audit --audit-level=high
+
+      - name: Execute automated tests
+        id: tests
         continue-on-error: true
-
-      - name: 🧪 Run Quantitative Engines & Security Suite (23 Tests)
-        run: npm test -- --run
-
-      - name: 🏗️ Build Production Bundle & PWA ServiceWorker
-        run: npm run build
-
-  # -------------------------------------------------------------
-  # 3. Microsoft Foundry Local RAG Assistant (Zenith AI)
-  # -------------------------------------------------------------
-  audit-zenith-ai-rag:
-    name: 🧠 Zenith AI (Local RAG Pipeline & Fullstack)
-    runs-on: ubuntu-latest
-    if: ${{ github.event.inputs.target_project == 'all' || github.event.inputs.target_project == 'microsoft-foundry-local-rag-assistant' || github.event_name != 'workflow_dispatch' }}
-    steps:
-      - name: 📥 Checkout Zenith AI
-        uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/microsoft-foundry-local-rag-assistant
-
-      - name: 🐍 Setup Python 3.11
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-
-      - name: ⚙️ Setup Node.js 22 LTS
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - name: 📦 Install Backend Dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install flake8 fastapi uvicorn pydantic numpy requests pypdf python-docx openpyxl python-pptx httpx python-multipart
-
-      - name: 🔍 Python Flake8 Linting
-        run: flake8 src --count --select=E9,F63,F7,F82 --show-source --statistics
-
-      - name: 🧪 Execute Python CI Test Suite
-        run: python -m unittest tests/test_ci_pipeline.py -v
-
-      - name: 🏗️ Frontend Typecheck & Build
-        working-directory: ./frontend
-        run: |
-          npm ci
-          npm run build
-
-  # -------------------------------------------------------------
-  # 4. Hybrid RAG Action (GitHub Actions Plugin)
-  # -------------------------------------------------------------
-  audit-hybrid-rag-action:
-    name: 🛡️ Hybrid RAG Action (BM25, Dense & RRF Suite)
-    runs-on: ubuntu-latest
-    if: ${{ github.event.inputs.target_project == 'all' || github.event.inputs.target_project == 'hybrid-rag-action' || github.event_name != 'workflow_dispatch' }}
-    steps:
-      - name: 📥 Checkout Hybrid RAG Action
-        uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/hybrid-rag-action
-
-      - name: ⚙️ Setup Node.js 22 LTS
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: 📦 Install Dependencies
-        run: npm install
-
-      - name: 🔒 Security Vulnerability Audit
-        run: npm audit --audit-level=high
-
-      - name: 🧪 Run Hybrid RAG Verification Suite
         run: npm test
 
+      - name: TypeScript validation
+        id: typecheck
+        continue-on-error: true
+        run: npx --no-install tsc -b
+
+      - name: Build production bundle
+        id: build
+        continue-on-error: true
+        run: npm run build
+
+      - name: Enforce validation results
+        if: ${{ always() && !cancelled() }}
+        env:
+          SECURITY: ${{ steps.security.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          test "$SECURITY" = success
+          test "$TESTS" = success
+          test "$TYPECHECK" = success
+          test "$BUILD" = success
+
   # -------------------------------------------------------------
-  # 5. Standalone Python Projects
+  # 2. Zenith Atlas
   # -------------------------------------------------------------
-  audit-python-utilities:
-    name: 📐 Python Utility Repositories (Syntax & Imports)
+  audit-zenith-atlas:
+    name: Zenith Atlas
     runs-on: ubuntu-latest
-    if: ${{ github.event.inputs.target_project == 'all' || github.event.inputs.target_project == 'python-utilities' || github.event_name != 'workflow_dispatch' }}
+    timeout-minutes: 30
+
+    if: >-
+      github.event_name == 'schedule' ||
+      inputs.target_project == 'all' ||
+      inputs.target_project == 'zenith-atlas'
+
+    outputs:
+      security: ${{ steps.security.outcome }}
+      tests: ${{ steps.tests.outcome }}
+      build: ${{ steps.build.outcome }}
+
     steps:
-      - name: 🐍 Setup Python 3.11
-        uses: actions/setup-python@v6
+      - name: Checkout Zenith Atlas
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/zenith-atlas
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Dependency security audit
+        id: security
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Execute quantitative tests
+        id: tests
+        continue-on-error: true
+        run: npm test
+
+      - name: Build production bundle
+        id: build
+        continue-on-error: true
+        run: npm run build
+
+      - name: Enforce validation results
+        if: ${{ always() && !cancelled() }}
+        env:
+          SECURITY: ${{ steps.security.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          test "$SECURITY" = success
+          test "$TESTS" = success
+          test "$BUILD" = success
+
+  # -------------------------------------------------------------
+  # 3. Zenith Istanbul
+  # -------------------------------------------------------------
+  audit-zenith-istanbul:
+    name: Zenith Istanbul
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    if: >-
+      github.event_name == 'schedule' ||
+      inputs.target_project == 'all' ||
+      inputs.target_project == 'zenith-istanbul'
+
+    outputs:
+      tests: ${{ steps.tests.outcome }}
+      gatekeeper: ${{ steps.gatekeeper.outcome }}
+
+    steps:
+      - name: Checkout Zenith Istanbul
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/zenith-istanbul
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Execute unit tests
+        id: tests
+        continue-on-error: true
+        run: npm run test:unit
+
+      - name: Execute architecture gatekeeper
+        id: gatekeeper
+        continue-on-error: true
+        run: |
+          node bin/cli.js --ci --fail-on-cycle --fail-on-leak . \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce validation results
+        if: ${{ always() && !cancelled() }}
+        env:
+          TESTS: ${{ steps.tests.outcome }}
+          GATEKEEPER: ${{ steps.gatekeeper.outcome }}
+        run: |
+          test "$TESTS" = success
+          test "$GATEKEEPER" = success
+
+  # -------------------------------------------------------------
+  # 4. Zenith AI Backend
+  # -------------------------------------------------------------
+  audit-zenith-ai-backend:
+    name: Zenith AI Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    if: >-
+      github.event_name == 'schedule' ||
+      inputs.target_project == 'all' ||
+      inputs.target_project == 'microsoft-foundry-local-rag-assistant'
+
+    outputs:
+      dependencies: ${{ steps.dependencies.outcome }}
+      lint: ${{ steps.lint.outcome }}
+      tests: ${{ steps.tests.outcome }}
+
+    steps:
+      - name: Checkout Zenith AI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/microsoft-foundry-local-rag-assistant
+          persist-credentials: false
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
-      - name: 📥 Checkout euclidean-distance-calculator
-        uses: actions/checkout@v5
+      - name: Install headless CI dependencies
+        run: |
+          python -m pip install \
+            flake8 \
+            fastapi \
+            uvicorn \
+            pydantic \
+            numpy \
+            requests \
+            pypdf \
+            python-docx \
+            openpyxl \
+            python-pptx \
+            httpx \
+            python-multipart
+
+      - name: Validate dependency consistency
+        id: dependencies
+        continue-on-error: true
+        run: python -m pip check
+
+      - name: Python static validation
+        id: lint
+        continue-on-error: true
+        run: |
+          python -m flake8 src \
+            --count \
+            --select=E9,F63,F7,F82 \
+            --show-source \
+            --statistics
+
+      - name: Execute backend CI test suite
+        id: tests
+        continue-on-error: true
+        run: python -m unittest tests/test_ci_pipeline.py -v
+
+      - name: Enforce validation results
+        if: ${{ always() && !cancelled() }}
+        env:
+          DEPENDENCIES: ${{ steps.dependencies.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: |
+          test "$DEPENDENCIES" = success
+          test "$LINT" = success
+          test "$TESTS" = success
+
+  # -------------------------------------------------------------
+  # 5. Zenith AI Frontend
+  # -------------------------------------------------------------
+  audit-zenith-ai-frontend:
+    name: Zenith AI Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    if: >-
+      github.event_name == 'schedule' ||
+      inputs.target_project == 'all' ||
+      inputs.target_project == 'microsoft-foundry-local-rag-assistant'
+
+    outputs:
+      security: ${{ steps.security.outcome }}
+      lint: ${{ steps.lint.outcome }}
+      build: ${{ steps.build.outcome }}
+
+    steps:
+      - name: Checkout Zenith AI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/microsoft-foundry-local-rag-assistant
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Frontend dependency security audit
+        id: security
+        continue-on-error: true
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      - name: Frontend lint
+        id: lint
+        continue-on-error: true
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Frontend typecheck and build
+        id: build
+        continue-on-error: true
+        working-directory: frontend
+        run: npm run build
+
+      - name: Enforce validation results
+        if: ${{ always() && !cancelled() }}
+        env:
+          SECURITY: ${{ steps.security.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          test "$SECURITY" = success
+          test "$LINT" = success
+          test "$BUILD" = success
+
+  # -------------------------------------------------------------
+  # 6. Hybrid RAG Action
+  # -------------------------------------------------------------
+  audit-hybrid-rag-action:
+    name: Hybrid RAG Action
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    if: >-
+      github.event_name == 'schedule' ||
+      inputs.target_project == 'all' ||
+      inputs.target_project == 'hybrid-rag-action'
+
+    outputs:
+      security: ${{ steps.security.outcome }}
+      tests: ${{ steps.tests.outcome }}
+      build: ${{ steps.build.outcome }}
+      distribution: ${{ steps.distribution.outcome }}
+      ecosystem: ${{ steps.ecosystem.outcome }}
+
+    steps:
+      - name: Checkout Hybrid RAG Action
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/hybrid-rag-action
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Dependency security audit
+        id: security
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Execute Node.js test suite
+        id: tests
+        continue-on-error: true
+        run: npm test
+
+      - name: Rebuild distribution bundle
+        id: build
+        continue-on-error: true
+        run: npm run build
+
+      - name: Validate distribution integrity
+        id: distribution
+        if: ${{ steps.build.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          node --check dist/index.js
+          git diff --exit-code -- dist/
+          test -z "$(git ls-files --others --exclude-standard -- dist/)"
+
+      - name: Execute Python ecosystem tests
+        id: ecosystem
+        continue-on-error: true
+        run: python -m unittest ecosystem.test_ecosystem_integrations
+
+      - name: Enforce validation results
+        if: ${{ always() && !cancelled() }}
+        env:
+          SECURITY: ${{ steps.security.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          DISTRIBUTION: ${{ steps.distribution.outcome }}
+          ECOSYSTEM: ${{ steps.ecosystem.outcome }}
+        run: |
+          test "$SECURITY" = success
+          test "$TESTS" = success
+          test "$BUILD" = success
+          test "$DISTRIBUTION" = success
+          test "$ECOSYSTEM" = success
+
+  # -------------------------------------------------------------
+  # 7. Standalone Python Utilities
+  # -------------------------------------------------------------
+  audit-python-utilities:
+    name: Python Utilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    if: >-
+      github.event_name == 'schedule' ||
+      inputs.target_project == 'all' ||
+      inputs.target_project == 'python-utilities'
+
+    outputs:
+      euclidean: ${{ steps.euclidean.outcome }}
+      facial: ${{ steps.facial.outcome }}
+
+    steps:
+      - name: Checkout Euclidean Distance Calculator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/euclidean-distance-calculator
           path: euclidean-distance-calculator
+          persist-credentials: false
 
-      - name: 📥 Checkout RealTime-Face-Emotion-Recognition
-        uses: actions/checkout@v5
+      - name: Checkout Facial Expression Classification
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/RealTime-Face-Emotion-Recognition
           path: RealTime-Face-Emotion-Recognition
+          persist-credentials: false
 
-      - name: 🔍 Validate Python Syntax & Execution
+      - name: Setup Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Validate calculator syntax
+        id: euclidean
+        continue-on-error: true
         run: |
           python -m py_compile euclidean-distance-calculator/*.py
+
+      - name: Validate classification project syntax
+        id: facial
+        continue-on-error: true
+        run: |
           python -m py_compile RealTime-Face-Emotion-Recognition/*.py
-          echo "All Python utilities compiled successfully with zero syntax errors."
+
+      - name: Enforce validation results
+        if: ${{ always() && !cancelled() }}
+        env:
+          EUCLIDEAN: ${{ steps.euclidean.outcome }}
+          FACIAL: ${{ steps.facial.outcome }}
+        run: |
+          test "$EUCLIDEAN" = success
+          test "$FACIAL" = success
 
   # -------------------------------------------------------------
-  # 6. Master Summary Reporter
+  # 8. Centralized Summary
   # -------------------------------------------------------------
   master-summary-report:
-    name: 📋 Generate Master Audit Report
+    name: Centralized Validation Report
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+
     needs:
       - audit-zenith-nexus
       - audit-zenith-atlas
-      - audit-zenith-ai-rag
+      - audit-zenith-istanbul
+      - audit-zenith-ai-backend
+      - audit-zenith-ai-frontend
       - audit-hybrid-rag-action
       - audit-python-utilities
-    if: always()
+
+    if: ${{ always() }}
+
     steps:
-      - name: 📊 Publish Centralized Health Matrix to Step Summary
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const nexusStatus = "${{ needs.audit-zenith-nexus.result }}";
-            const atlasStatus = "${{ needs.audit-zenith-atlas.result }}";
-            const aiStatus = "${{ needs.audit-zenith-ai-rag.result }}";
-            const ragActionStatus = "${{ needs.audit-hybrid-rag-action.result }}";
-            const pyUtilStatus = "${{ needs.audit-python-utilities.result }}";
+      - name: Generate validation report
+        env:
+          NEXUS: ${{ needs.audit-zenith-nexus.result }}
+          NEXUS_SECURITY: ${{ needs.audit-zenith-nexus.outputs.security }}
+          NEXUS_TESTS: ${{ needs.audit-zenith-nexus.outputs.tests }}
+          NEXUS_TYPECHECK: ${{ needs.audit-zenith-nexus.outputs.typecheck }}
+          NEXUS_BUILD: ${{ needs.audit-zenith-nexus.outputs.build }}
 
-            const badge = (status) => {
-              if (status === 'success') return '🟢 PASS (Healthy)';
-              if (status === 'skipped') return '⚪ SKIPPED';
-              return '🔴 FAILED';
-            };
+          ATLAS: ${{ needs.audit-zenith-atlas.result }}
+          ATLAS_SECURITY: ${{ needs.audit-zenith-atlas.outputs.security }}
+          ATLAS_TESTS: ${{ needs.audit-zenith-atlas.outputs.tests }}
+          ATLAS_BUILD: ${{ needs.audit-zenith-atlas.outputs.build }}
 
-            let markdown = `## ⚡ Centralized Personal Projects Master Audit Report\n\n`;
-            markdown += `**Execution Timestamp:** \`${new Date().toISOString()}\`\n`;
-            markdown += `**Trigger Source:** \`${context.eventName}\`\n\n`;
-            markdown += `| Project | Ecosystem & Runtime | Security Audit | Automated Tests | CI Status |\n`;
-            markdown += `| :--- | :---: | :---: | :---: | :---: |\n`;
-            markdown += `| **[Zenith Nexus](https://github.com/${context.repo.owner}/zenith-nexus)** | Node.js 22 LTS / React 19 | \`npm audit (High)\` | 7 Tests (Vitest + TS) | ${badge(nexusStatus)} |\n`;
-            markdown += `| **[Zenith Atlas](https://github.com/${context.repo.owner}/zenith-atlas)** | Node.js 22 LTS / Vite 6 | \`npm audit (High)\` | 23 Quant Tests + PWA | ${badge(atlasStatus)} |\n`;
-            markdown += `| **[Zenith AI (Local RAG)](https://github.com/${context.repo.owner}/microsoft-foundry-local-rag-assistant)** | Python 3.11 + Node 22 | Flake8 + Deps | 17 Backend + Frontend | ${badge(aiStatus)} |\n`;
-            markdown += `| **[Hybrid RAG Action](https://github.com/${context.repo.owner}/hybrid-rag-action)** | Node.js 22 LTS | \`npm audit (High)\` | 5 Retrieval Suites | ${badge(ragActionStatus)} |\n`;
-            markdown += `| **[Python Utilities](https://github.com/${context.repo.owner}/euclidean-distance-calculator)** | Python 3.11 | Syntax & Bytecode | py_compile Validation | ${badge(pyUtilStatus)} |\n\n`;
-            markdown += `> **System Health:** All target repositories are continuously monitored for CVE security vulnerabilities, runtime deprecations, and test regressions.`;
+          ISTANBUL: ${{ needs.audit-zenith-istanbul.result }}
+          ISTANBUL_TESTS: ${{ needs.audit-zenith-istanbul.outputs.tests }}
+          ISTANBUL_GATEKEEPER: ${{ needs.audit-zenith-istanbul.outputs.gatekeeper }}
 
-            await core.summary.addRaw(markdown).write();
+          AI_BACKEND: ${{ needs.audit-zenith-ai-backend.result }}
+          AI_BACKEND_DEPS: ${{ needs.audit-zenith-ai-backend.outputs.dependencies }}
+          AI_BACKEND_LINT: ${{ needs.audit-zenith-ai-backend.outputs.lint }}
+          AI_BACKEND_TESTS: ${{ needs.audit-zenith-ai-backend.outputs.tests }}
+
+          AI_FRONTEND: ${{ needs.audit-zenith-ai-frontend.result }}
+          AI_FRONTEND_SECURITY: ${{ needs.audit-zenith-ai-frontend.outputs.security }}
+          AI_FRONTEND_LINT: ${{ needs.audit-zenith-ai-frontend.outputs.lint }}
+          AI_FRONTEND_BUILD: ${{ needs.audit-zenith-ai-frontend.outputs.build }}
+
+          RAG: ${{ needs.audit-hybrid-rag-action.result }}
+          RAG_SECURITY: ${{ needs.audit-hybrid-rag-action.outputs.security }}
+          RAG_TESTS: ${{ needs.audit-hybrid-rag-action.outputs.tests }}
+          RAG_BUILD: ${{ needs.audit-hybrid-rag-action.outputs.build }}
+          RAG_DIST: ${{ needs.audit-hybrid-rag-action.outputs.distribution }}
+          RAG_ECOSYSTEM: ${{ needs.audit-hybrid-rag-action.outputs.ecosystem }}
+
+          PYTHON: ${{ needs.audit-python-utilities.result }}
+          PYTHON_EUCLIDEAN: ${{ needs.audit-python-utilities.outputs.euclidean }}
+          PYTHON_FACIAL: ${{ needs.audit-python-utilities.outputs.facial }}
+
+        run: |
+          status() {
+            case "$1" in
+              success)   printf 'PASS' ;;
+              failure)   printf 'FAIL' ;;
+              cancelled) printf 'CANCELLED' ;;
+              skipped)   printf 'SKIPPED' ;;
+              *)         printf 'NOT RUN' ;;
+            esac
+          }
+
+          {
+            echo "## Centralized Projects CI Report"
+            echo ""
+            echo "**Timestamp (UTC):** $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "**Trigger:** $GITHUB_EVENT_NAME"
+            echo ""
+
+            echo "| Project / Component | Check | Result |"
+            echo "| :--- | :--- | :--- |"
+
+            printf '| Zenith Nexus | Dependency audit | %s |\n' "$(status "$NEXUS_SECURITY")"
+            printf '| Zenith Nexus | Tests | %s |\n' "$(status "$NEXUS_TESTS")"
+            printf '| Zenith Nexus | TypeScript | %s |\n' "$(status "$NEXUS_TYPECHECK")"
+            printf '| Zenith Nexus | Build | %s |\n' "$(status "$NEXUS_BUILD")"
+
+            printf '| Zenith Atlas | Dependency audit | %s |\n' "$(status "$ATLAS_SECURITY")"
+            printf '| Zenith Atlas | Tests | %s |\n' "$(status "$ATLAS_TESTS")"
+            printf '| Zenith Atlas | Build | %s |\n' "$(status "$ATLAS_BUILD")"
+
+            printf '| Zenith Istanbul | Unit tests | %s |\n' "$(status "$ISTANBUL_TESTS")"
+            printf '| Zenith Istanbul | Architecture gatekeeper | %s |\n' "$(status "$ISTANBUL_GATEKEEPER")"
+
+            printf '| Zenith AI Backend | Dependency consistency | %s |\n' "$(status "$AI_BACKEND_DEPS")"
+            printf '| Zenith AI Backend | Static validation | %s |\n' "$(status "$AI_BACKEND_LINT")"
+            printf '| Zenith AI Backend | Tests | %s |\n' "$(status "$AI_BACKEND_TESTS")"
+
+            printf '| Zenith AI Frontend | Dependency audit | %s |\n' "$(status "$AI_FRONTEND_SECURITY")"
+            printf '| Zenith AI Frontend | Lint | %s |\n' "$(status "$AI_FRONTEND_LINT")"
+            printf '| Zenith AI Frontend | Typecheck and build | %s |\n' "$(status "$AI_FRONTEND_BUILD")"
+
+            printf '| Hybrid RAG Action | Dependency audit | %s |\n' "$(status "$RAG_SECURITY")"
+            printf '| Hybrid RAG Action | Node.js tests | %s |\n' "$(status "$RAG_TESTS")"
+            printf '| Hybrid RAG Action | Bundle build | %s |\n' "$(status "$RAG_BUILD")"
+            printf '| Hybrid RAG Action | Distribution integrity | %s |\n' "$(status "$RAG_DIST")"
+            printf '| Hybrid RAG Action | Python ecosystem tests | %s |\n' "$(status "$RAG_ECOSYSTEM")"
+
+            printf '| Euclidean Distance Calculator | Python syntax | %s |\n' "$(status "$PYTHON_EUCLIDEAN")"
+            printf '| Facial Expression Classification | Python syntax | %s |\n' "$(status "$PYTHON_FACIAL")"
+
+            echo ""
+            echo "### Overall Job Results"
+            echo ""
+            echo "| Project / Component | Result |"
+            echo "| :--- | :--- |"
+
+            printf '| Zenith Nexus | %s |\n' "$(status "$NEXUS")"
+            printf '| Zenith Atlas | %s |\n' "$(status "$ATLAS")"
+            printf '| Zenith Istanbul | %s |\n' "$(status "$ISTANBUL")"
+            printf '| Zenith AI Backend | %s |\n' "$(status "$AI_BACKEND")"
+            printf '| Zenith AI Frontend | %s |\n' "$(status "$AI_FRONTEND")"
+            printf '| Hybrid RAG Action | %s |\n' "$(status "$RAG")"
+            printf '| Python Utilities | %s |\n' "$(status "$PYTHON")"
+
+            echo ""
+            echo "### Validation Scope"
+            echo ""
+            echo "- npm audits enforce the high and critical severity threshold."
+            echo "- Python dependency consistency is not a vulnerability scan."
+            echo "- Python utility checks validate syntax only."
+            echo "- Zenith Istanbul runs unit and architecture checks."
+            echo "- Validation results apply to the checked-out revisions."
+            echo "- Passing checks do not guarantee absence of vulnerabilities."
+            echo "- No repository is modified or deployed by this workflow."
+
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for result in \
+            "$NEXUS" \
+            "$ATLAS" \
+            "$ISTANBUL" \
+            "$AI_BACKEND" \
+            "$AI_FRONTEND" \
+            "$RAG" \
+            "$PYTHON"
+          do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
