@@ -30,7 +30,7 @@
 
 <p align="center">
   <a href="https://github.com/Cagrik34"><img src="https://github-readme-stats-anuraghazra1.vercel.app/api?username=Cagrik34&count_private=true&show_icons=true&include_all_commits=true&title_color=e6f1ff&text_color=bcd0e6&icon_color=4aa8ff&bg_color=0a0f1a&border_color=e6f1ff&border_radius=8" alt="GitHub Stats" width="390" /></a>
-  <a href="https://github.com/Cagrik34"><img src="https://my-streak-stats-psi.vercel.app/?user=Cagrik34&timezone=Europe/Istanbul&background=0a0f1a&border=e6f1ff&stroke=30363D&ring=FF8C00&fire=FF8C00&currStreakNum=FF8C00&currStreakLabel=FF8C00&sideNums=38BDF8&sideLabels=38BDF8&dates=94A3B8&border_radius=8" alt="GitHub Streak" width="390" /></a>
+  <a href="https://github.com/Cagrik34"><img src="https://streak-stats.demolab.com/?user=Cagrik34&timezone=Europe/Istanbul&background=0a0f1a&border=e6f1ff&stroke=30363D&ring=FF8C00&fire=FF8C00&currStreakNum=FF8C00&currStreakLabel=FF8C00&sideNums=38BDF8&sideLabels=38BDF8&dates=94A3B8&border_radius=8" alt="GitHub Streak" width="390" /></a>
 </p>
 
 ## Open-Source Contributions
