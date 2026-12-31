@@ -102,19 +102,6 @@ An open-source, browser-native developer intelligence platform combining codebas
 
 [Repository](https://github.com/Cagrik34/zenith-nexus) · [Live Demo](https://cagrik34.github.io/zenith-nexus/)
 
-### [Zenith Atlas | Local-First Quantitative Analytics Platform](https://github.com/Cagrik34/zenith-atlas)
-
-`React` · `TypeScript` · `Vite` · `Web Workers` · `IndexedDB` · `Canvas API` · `PWA`
-
-An open-source, browser-native quantitative financial analytics platform designed around client-side computation and local data storage.
-
-- Quantitative portfolio analysis using Black-Litterman allocation, Hierarchical Risk Parity (HRP), and Monte Carlo simulation.
-- Modular portfolio risk assessment, macroeconomic analysis, and financial data processing.
-- Interactive financial visualization using Canvas-based rendering and Squarified Treemaps.
-- Web Worker-based computation, client-side PDF reporting, and automated testing.
-
-[Repository](https://github.com/Cagrik34/zenith-atlas) · [Live Demo](https://cagrik34.github.io/zenith-atlas/)
-
 ### Additional Projects
 
 - [Real-Time Facial Expression Classification | CNN & OpenCV](https://github.com/Cagrik34/RealTime-Face-Emotion-Recognition): Computer vision, Python, TensorFlow/Keras, OpenCV, Tkinter, and SQLite.

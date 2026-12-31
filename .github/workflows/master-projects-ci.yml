@@ -14,7 +14,6 @@ on:
         options:
           - all
           - zenith-nexus
-          - zenith-atlas
           - zenith-istanbul
           - microsoft-foundry-local-rag-assistant
           - hybrid-rag-action
@@ -98,66 +97,6 @@ jobs:
           test "$SECURITY" = success
           test "$TESTS" = success
           test "$TYPECHECK" = success
-          test "$BUILD" = success
-
-  # -------------------------------------------------------------
-  # 2. Zenith Atlas
-  # -------------------------------------------------------------
-  audit-zenith-atlas:
-    name: Zenith Atlas
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    if: >-
-      github.event_name == 'schedule' ||
-      inputs.target_project == 'all' ||
-      inputs.target_project == 'zenith-atlas'
-
-    outputs:
-      security: ${{ steps.security.outcome }}
-      tests: ${{ steps.tests.outcome }}
-      build: ${{ steps.build.outcome }}
-
-    steps:
-      - name: Checkout Zenith Atlas
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ github.repository_owner }}/zenith-atlas
-          persist-credentials: false
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-          package-manager-cache: false
-
-      - name: Install locked dependencies
-        run: npm ci
-
-      - name: Dependency security audit
-        id: security
-        continue-on-error: true
-        run: npm audit --audit-level=high
-
-      - name: Execute quantitative tests
-        id: tests
-        continue-on-error: true
-        run: npm test
-
-      - name: Build production bundle
-        id: build
-        continue-on-error: true
-        run: npm run build
-
-      - name: Enforce validation results
-        if: ${{ always() && !cancelled() }}
-        env:
-          SECURITY: ${{ steps.security.outcome }}
-          TESTS: ${{ steps.tests.outcome }}
-          BUILD: ${{ steps.build.outcome }}
-        run: |
-          test "$SECURITY" = success
-          test "$TESTS" = success
           test "$BUILD" = success
 
   # -------------------------------------------------------------
@@ -506,7 +445,6 @@ jobs:
 
     needs:
       - audit-zenith-nexus
-      - audit-zenith-atlas
       - audit-zenith-istanbul
       - audit-zenith-ai-backend
       - audit-zenith-ai-frontend
@@ -524,10 +462,6 @@ jobs:
           NEXUS_TYPECHECK: ${{ needs.audit-zenith-nexus.outputs.typecheck }}
           NEXUS_BUILD: ${{ needs.audit-zenith-nexus.outputs.build }}
 
-          ATLAS: ${{ needs.audit-zenith-atlas.result }}
-          ATLAS_SECURITY: ${{ needs.audit-zenith-atlas.outputs.security }}
-          ATLAS_TESTS: ${{ needs.audit-zenith-atlas.outputs.tests }}
-          ATLAS_BUILD: ${{ needs.audit-zenith-atlas.outputs.build }}
 
           ISTANBUL: ${{ needs.audit-zenith-istanbul.result }}
           ISTANBUL_TESTS: ${{ needs.audit-zenith-istanbul.outputs.tests }}
@@ -580,9 +514,6 @@ jobs:
             printf '| Zenith Nexus | TypeScript | %s |\n' "$(status "$NEXUS_TYPECHECK")"
             printf '| Zenith Nexus | Build | %s |\n' "$(status "$NEXUS_BUILD")"
 
-            printf '| Zenith Atlas | Dependency audit | %s |\n' "$(status "$ATLAS_SECURITY")"
-            printf '| Zenith Atlas | Tests | %s |\n' "$(status "$ATLAS_TESTS")"
-            printf '| Zenith Atlas | Build | %s |\n' "$(status "$ATLAS_BUILD")"
 
             printf '| Zenith Istanbul | Unit tests | %s |\n' "$(status "$ISTANBUL_TESTS")"
             printf '| Zenith Istanbul | Architecture gatekeeper | %s |\n' "$(status "$ISTANBUL_GATEKEEPER")"
@@ -611,7 +542,6 @@ jobs:
             echo "| :--- | :--- |"
 
             printf '| Zenith Nexus | %s |\n' "$(status "$NEXUS")"
-            printf '| Zenith Atlas | %s |\n' "$(status "$ATLAS")"
             printf '| Zenith Istanbul | %s |\n' "$(status "$ISTANBUL")"
             printf '| Zenith AI Backend | %s |\n' "$(status "$AI_BACKEND")"
             printf '| Zenith AI Frontend | %s |\n' "$(status "$AI_FRONTEND")"
@@ -633,7 +563,6 @@ jobs:
 
           for result in \
             "$NEXUS" \
-            "$ATLAS" \
             "$ISTANBUL" \
             "$AI_BACKEND" \
             "$AI_FRONTEND" \
