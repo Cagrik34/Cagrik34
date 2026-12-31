@@ -2,150 +2,274 @@ name: 🔄 Centralized Upstream Fork Synchronizer
 
 on:
   schedule:
-    - cron: '0 2 * * *' # Executes daily at 02:00 UTC (05:00 TRT)
+    - cron: '0 2 * * *'
+
   workflow_dispatch:
     inputs:
       target_repo:
-        description: 'Target repository to sync (Select "all" or specific repo name)'
+        description: Select repository to synchronize
         required: true
-        default: 'all'
+        default: all
         type: choice
         options:
-          - 'all'
-          - 'PhiCookBook'
-          - 'gemini-cookbook'
-          - 'gemma-cookbook'
-          - 'claude-cookbooks'
-          - 'llama-cookbook'
-          - 'mistral-cookbook'
-          - 'cookbook'
-          - 'cohere-developer-experience'
-          - 'vercel-ai'
-          - 'ollama-python'
-          - 'awesome-actions'
-          - 'awesome-rag'
-          - 'awesome-sre'
-          - 'awesome-ai-agents'
-          - 'Awesome-LLM'
-          - 'Awesome-RAG'
-          - 'dspy'
-          - 'dify'
-          - 'llama_index'
-          - 'RAG_Techniques'
-          - 'GenAI_Agents'
+          - all
+          - PhiCookBook
+          - gemini-cookbook
+          - gemma-cookbook
+          - claude-cookbooks
+          - llama-cookbook
+          - mistral-cookbook
+          - cookbook
+          - cohere-developer-experience
+          - vercel-ai
+          - ollama-python
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
+
+concurrency:
+  group: upstream-fork-synchronizer
+  cancel-in-progress: false
 
 jobs:
   sync-forks:
-    name: 🚀 Synchronize Global AI Repositories
+    name: Synchronize Authorized Upstream Forks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    if: >-
+      github.repository == 'Cagrik34/Cagrik34' &&
+      github.ref == 'refs/heads/main'
 
     steps:
-      - name: 🔒 Validate Authentication & Execute Upstream Sync
-        id: sync_step
-        uses: actions/github-script@v8
+      - name: Validate synchronization credentials
+        shell: bash
+        env:
+          SYNC_TOKEN: ${{ secrets.SYNC_FORK_PAT }}
+        run: |
+          if [ -z "$SYNC_TOKEN" ]; then
+            echo "::error::Required synchronization secret is missing."
+            exit 1
+          fi
+
+      - name: Validate and synchronize authorized forks
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          github-token: ${{ secrets.SYNC_FORK_PAT || secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.SYNC_FORK_PAT }}
           script: |
+            const owner = 'Cagrik34';
+
             const forks = [
-              { name: 'PhiCookBook', upstream: 'microsoft/PhiCookBook', branch: 'main' },
-              { name: 'gemini-cookbook', upstream: 'google-gemini/cookbook', branch: 'main' },
-              { name: 'gemma-cookbook', upstream: 'google-gemma/cookbook', branch: 'main' },
-              { name: 'claude-cookbooks', upstream: 'anthropics/claude-cookbooks', branch: 'main' },
-              { name: 'llama-cookbook', upstream: 'meta-llama/llama-cookbook', branch: 'main' },
-              { name: 'mistral-cookbook', upstream: 'mistralai/cookbook', branch: 'main' },
-              { name: 'cookbook', upstream: 'huggingface/cookbook', branch: 'main' },
-              { name: 'cohere-developer-experience', upstream: 'cohere-ai/cohere-developer-experience', branch: 'main' },
-              { name: 'vercel-ai', upstream: 'vercel/ai', branch: 'main' },
-              { name: 'ollama-python', upstream: 'ollama/ollama-python', branch: 'main' },
-              { name: 'awesome-actions', upstream: 'sdras/awesome-actions', branch: 'main' },
-              { name: 'awesome-rag', upstream: 'coree/awesome-rag', branch: 'master' },
-              { name: 'awesome-sre', upstream: 'dastergon/awesome-sre', branch: 'master' },
-              { name: 'awesome-ai-agents', upstream: 'e2b-dev/awesome-ai-agents', branch: 'main' },
-              { name: 'Awesome-LLM', upstream: 'Hannibal046/Awesome-LLM', branch: 'main' },
-              { name: 'Awesome-RAG', upstream: 'Danielskry/Awesome-RAG', branch: 'main' },
-              { name: 'dspy', upstream: 'stanfordnlp/dspy', branch: 'main' },
-              { name: 'dify', upstream: 'langgenius/dify', branch: 'main' },
-              { name: 'llama_index', upstream: 'run-llama/llama_index', branch: 'main' },
-              { name: 'RAG_Techniques', upstream: 'NirDiamant/RAG_Techniques', branch: 'main' },
-              { name: 'GenAI_Agents', upstream: 'NirDiamant/GenAI_Agents', branch: 'main' }
+              {
+                name: 'PhiCookBook',
+                upstream: 'microsoft/PhiCookBook'
+              },
+              {
+                name: 'gemini-cookbook',
+                upstream: 'google-gemini/cookbook'
+              },
+              {
+                name: 'gemma-cookbook',
+                upstream: 'google-gemma/cookbook'
+              },
+              {
+                name: 'claude-cookbooks',
+                upstream: 'anthropics/claude-cookbooks'
+              },
+              {
+                name: 'llama-cookbook',
+                upstream: 'meta-llama/llama-cookbook'
+              },
+              {
+                name: 'mistral-cookbook',
+                upstream: 'mistralai/cookbook'
+              },
+              {
+                name: 'cookbook',
+                upstream: 'huggingface/cookbook'
+              },
+              {
+                name: 'cohere-developer-experience',
+                upstream: 'cohere-ai/cohere-developer-experience'
+              },
+              {
+                name: 'vercel-ai',
+                upstream: 'vercel/ai'
+              },
+              {
+                name: 'ollama-python',
+                upstream: 'ollama/ollama-python'
+              }
             ];
 
-            const selectedTarget = context.payload.inputs?.target_repo || 'all';
-            const targetsToProcess = selectedTarget === 'all' 
-              ? forks 
-              : forks.filter(f => f.name === selectedTarget);
+            const selected =
+              context.payload.inputs?.target_repo || 'all';
 
-            const auditResults = [];
+            const targets = selected === 'all'
+              ? forks
+              : forks.filter(item => item.name === selected);
 
-            core.info(`Starting synchronization for ${targetsToProcess.length} repository/repositories...`);
+            if (targets.length === 0) {
+              core.setFailed('Invalid synchronization target.');
+              return;
+            }
 
-            for (const item of targetsToProcess) {
-              core.startGroup(`🔄 Processing ${item.name} (${item.upstream})`);
+            const results = [];
+            let failures = 0;
+
+            for (const item of targets) {
+              core.startGroup(`Processing ${item.name}`);
+
               try {
-                const response = await github.rest.repos.mergeUpstream({
-                  owner: context.repo.owner,
+                const { data: repository } =
+                  await github.rest.repos.get({
+                    owner,
+                    repo: item.name
+                  });
+
+                if (
+                  repository.full_name.toLowerCase() !==
+                  `${owner}/${item.name}`.toLowerCase()
+                ) {
+                  throw new Error('Repository identity mismatch.');
+                }
+
+                if (!repository.fork) {
+                  throw new Error('Target is not a fork.');
+                }
+
+                if (
+                  !repository.parent ||
+                  repository.parent.full_name.toLowerCase() !==
+                  item.upstream.toLowerCase()
+                ) {
+                  throw new Error('Upstream identity mismatch.');
+                }
+
+                if (repository.archived || repository.disabled) {
+                  throw new Error('Repository is archived or disabled.');
+                }
+
+                const branch = repository.default_branch;
+
+                if (!branch) {
+                  throw new Error('Default branch unavailable.');
+                }
+
+                if (branch !== repository.parent.default_branch) {
+                  throw new Error('Default branch mismatch.');
+                }
+
+                await github.rest.repos.getBranch({
+                  owner,
                   repo: item.name,
-                  branch: item.branch
+                  branch
                 });
 
-                const mergeType = response.data.merge_type || 'synced';
-                const message = response.data.message || 'Successfully updated';
-                core.info(`✅ [${item.name}]: ${message} (Type: ${mergeType})`);
+                const { data: response } =
+                  await github.rest.repos.mergeUpstream({
+                    owner,
+                    repo: item.name,
+                    branch
+                  });
 
-                auditResults.push({
+                const mergeType =
+                  response.merge_type || 'completed';
+
+                core.info(
+                  `${item.name}: synchronization completed.`
+                );
+
+                results.push({
                   repo: item.name,
                   upstream: item.upstream,
-                  status: 'SUCCESS ✅',
-                  details: `${message} (${mergeType})`
+                  status: 'PASS',
+                  details: mergeType
                 });
-              } catch (err) {
-                const status = err.status || 500;
-                let message = err.message;
 
-                if (status === 409) {
-                  message = 'Merge conflict detected on upstream branch. Active PR branches remain safe.';
-                  core.warning(`⚠️ [${item.name}]: ${message}`);
-                  auditResults.push({
-                    repo: item.name,
-                    upstream: item.upstream,
-                    status: 'CONFLICT ⚠️',
-                    details: message
-                  });
-                } else if (status === 422 || message.includes('already up to date') || message.includes('nothing to merge')) {
-                  message = 'Already up to date with upstream.';
-                  core.info(`ℹ️ [${item.name}]: ${message}`);
-                  auditResults.push({
-                    repo: item.name,
-                    upstream: item.upstream,
-                    status: 'UP-TO-DATE ℹ️',
-                    details: message
-                  });
-                } else {
-                  core.error(`❌ [${item.name}]: ${message}`);
-                  auditResults.push({
-                    repo: item.name,
-                    upstream: item.upstream,
-                    status: 'ERROR ❌',
-                    details: message
-                  });
+              } catch (error) {
+                failures++;
+
+                const status = error.status || 0;
+
+                let details;
+
+                switch (status) {
+                  case 401:
+                    details = 'Authentication failed';
+                    break;
+                  case 403:
+                    details = 'Access denied or rate limited';
+                    break;
+                  case 404:
+                    details = 'Repository or branch unavailable';
+                    break;
+                  case 409:
+                    details = 'Merge conflict; manual review required';
+                    break;
+                  case 422:
+                    details = 'Validation failed; manual review required';
+                    break;
+                  default:
+                    details = status
+                      ? `HTTP error ${status}`
+                      : 'Repository validation failed';
                 }
+
+                core.warning(`${item.name}: ${details}`);
+
+                results.push({
+                  repo: item.name,
+                  upstream: item.upstream,
+                  status: 'FAIL',
+                  details
+                });
+
+              } finally {
+                core.endGroup();
               }
-              core.endGroup();
             }
 
-            // Generate Rich Markdown Step Summary
-            let summaryMarkdown = `## 🔄 Upstream Synchronization Audit Report\n\n`;
-            summaryMarkdown += `**Executed at:** \`${new Date().toISOString()}\`\n`;
-            summaryMarkdown += `**Processed Repositories:** \`${targetsToProcess.length}\`\n\n`;
-            summaryMarkdown += `| Repository | Upstream Source | Status | Audit Details |\n`;
-            summaryMarkdown += `| :--- | :--- | :---: | :--- |\n`;
+            await core.summary
+              .addHeading('Upstream Synchronization Report')
+              .addRaw(
+                `Executed at: ${new Date().toISOString()}`,
+                true
+              )
+              .addRaw(
+                `Processed: ${targets.length}`,
+                true
+              )
+              .addTable([
+                [
+                  { data: 'Repository', header: true },
+                  { data: 'Upstream', header: true },
+                  { data: 'Status', header: true },
+                  { data: 'Details', header: true }
+                ],
+                ...results.map(result => [
+                  result.repo,
+                  result.upstream,
+                  result.status,
+                  result.details
+                ])
+              ])
+              .addRaw(
+                `Successful: ${targets.length - failures}`,
+                true
+              )
+              .addRaw(`Failed: ${failures}`, true)
+              .addRaw(
+                'Only authorized forks are processed.',
+                true
+              )
+              .addRaw(
+                'No force pushes or local code execution.',
+                true
+              )
+              .write();
 
-            for (const res of auditResults) {
-              summaryMarkdown += `| **[${res.repo}](https://github.com/${context.repo.owner}/${res.repo})** | \`${res.upstream}\` | ${res.status} | ${res.details} |\n`;
+            if (failures > 0) {
+              core.setFailed(
+                `${failures} repository synchronization(s) failed.`
+              );
             }
-
-            await core.summary.addRaw(summaryMarkdown).write();
