@@ -13,7 +13,6 @@ on:
         type: choice
         options:
           - all
-          - zenith-nexus
           - zenith-istanbul
           - microsoft-foundry-local-rag-assistant
           - hybrid-rag-action
@@ -31,74 +30,6 @@ defaults:
     shell: bash
 
 jobs:
-  # -------------------------------------------------------------
-  # 1. Zenith Nexus
-  # -------------------------------------------------------------
-  audit-zenith-nexus:
-    name: Zenith Nexus
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    if: >-
-      github.event_name == 'schedule' ||
-      inputs.target_project == 'all' ||
-      inputs.target_project == 'zenith-nexus'
-
-    outputs:
-      security: ${{ steps.security.outcome }}
-      tests: ${{ steps.tests.outcome }}
-      typecheck: ${{ steps.typecheck.outcome }}
-      build: ${{ steps.build.outcome }}
-
-    steps:
-      - name: Checkout Zenith Nexus
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ github.repository_owner }}/zenith-nexus
-          persist-credentials: false
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-          package-manager-cache: false
-
-      - name: Install locked dependencies
-        run: npm ci
-
-      - name: Dependency security audit
-        id: security
-        continue-on-error: true
-        run: npm audit --audit-level=high
-
-      - name: Execute automated tests
-        id: tests
-        continue-on-error: true
-        run: npm test
-
-      - name: TypeScript validation
-        id: typecheck
-        continue-on-error: true
-        run: npx --no-install tsc -b
-
-      - name: Build production bundle
-        id: build
-        continue-on-error: true
-        run: npm run build
-
-      - name: Enforce validation results
-        if: ${{ always() && !cancelled() }}
-        env:
-          SECURITY: ${{ steps.security.outcome }}
-          TESTS: ${{ steps.tests.outcome }}
-          TYPECHECK: ${{ steps.typecheck.outcome }}
-          BUILD: ${{ steps.build.outcome }}
-        run: |
-          test "$SECURITY" = success
-          test "$TESTS" = success
-          test "$TYPECHECK" = success
-          test "$BUILD" = success
-
   # -------------------------------------------------------------
   # 3. Zenith Istanbul
   # -------------------------------------------------------------
@@ -444,7 +375,6 @@ jobs:
     permissions: {}
 
     needs:
-      - audit-zenith-nexus
       - audit-zenith-istanbul
       - audit-zenith-ai-backend
       - audit-zenith-ai-frontend
@@ -456,11 +386,6 @@ jobs:
     steps:
       - name: Generate validation report
         env:
-          NEXUS: ${{ needs.audit-zenith-nexus.result }}
-          NEXUS_SECURITY: ${{ needs.audit-zenith-nexus.outputs.security }}
-          NEXUS_TESTS: ${{ needs.audit-zenith-nexus.outputs.tests }}
-          NEXUS_TYPECHECK: ${{ needs.audit-zenith-nexus.outputs.typecheck }}
-          NEXUS_BUILD: ${{ needs.audit-zenith-nexus.outputs.build }}
 
 
           ISTANBUL: ${{ needs.audit-zenith-istanbul.result }}
@@ -509,10 +434,6 @@ jobs:
             echo "| Project / Component | Check | Result |"
             echo "| :--- | :--- | :--- |"
 
-            printf '| Zenith Nexus | Dependency audit | %s |\n' "$(status "$NEXUS_SECURITY")"
-            printf '| Zenith Nexus | Tests | %s |\n' "$(status "$NEXUS_TESTS")"
-            printf '| Zenith Nexus | TypeScript | %s |\n' "$(status "$NEXUS_TYPECHECK")"
-            printf '| Zenith Nexus | Build | %s |\n' "$(status "$NEXUS_BUILD")"
 
 
             printf '| Zenith Istanbul | Unit tests | %s |\n' "$(status "$ISTANBUL_TESTS")"
@@ -541,7 +462,6 @@ jobs:
             echo "| Project / Component | Result |"
             echo "| :--- | :--- |"
 
-            printf '| Zenith Nexus | %s |\n' "$(status "$NEXUS")"
             printf '| Zenith Istanbul | %s |\n' "$(status "$ISTANBUL")"
             printf '| Zenith AI Backend | %s |\n' "$(status "$AI_BACKEND")"
             printf '| Zenith AI Frontend | %s |\n' "$(status "$AI_FRONTEND")"
@@ -562,7 +482,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           for result in \
-            "$NEXUS" \
             "$ISTANBUL" \
             "$AI_BACKEND" \
             "$AI_FRONTEND" \
