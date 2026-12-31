@@ -23,6 +23,11 @@ on:
           - cohere-developer-experience
           - vercel-ai
           - ollama-python
+      dry_run:
+        description: Validate targets without synchronizing them
+        required: true
+        default: true
+        type: boolean
 
 permissions: {}
 
@@ -42,6 +47,7 @@ jobs:
 
     steps:
       - name: Validate synchronization credentials
+        if: ${{ inputs.dry_run != true }}
         shell: bash
         env:
           SYNC_TOKEN: ${{ secrets.SYNC_FORK_PAT }}
@@ -54,9 +60,12 @@ jobs:
       - name: Validate and synchronize authorized forks
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          github-token: ${{ secrets.SYNC_FORK_PAT }}
+          github-token: ${{ inputs.dry_run && github.token || secrets.SYNC_FORK_PAT }}
           script: |
             const owner = 'Cagrik34';
+            const dryRun =
+              context.payload.inputs?.dry_run === true ||
+              context.payload.inputs?.dry_run === 'true';
 
             const forks = [
               {
@@ -165,6 +174,20 @@ jobs:
                   branch
                 });
 
+                if (dryRun) {
+                  core.info(
+                    `${item.name}: validation passed; no changes made.`
+                  );
+
+                  results.push({
+                    repo: item.name,
+                    upstream: item.upstream,
+                    status: 'DRY RUN',
+                    details: 'Validation passed; no changes made'
+                  });
+                  continue;
+                }
+
                 const { data: response } =
                   await github.rest.repos.mergeUpstream({
                     owner,
@@ -172,8 +195,40 @@ jobs:
                     branch
                   });
 
-                const mergeType =
-                  response.merge_type || 'completed';
+                const validMergeTypes = [
+                  'merge',
+                  'fast-forward',
+                  'none'
+                ];
+                const [responseOwner, responseBranch] =
+                  (response.base_branch || '').split(':');
+
+                if (
+                  !validMergeTypes.includes(response.merge_type) ||
+                  responseOwner?.toLowerCase() !==
+                    item.upstream.split('/')[0].toLowerCase() ||
+                  responseBranch !== branch
+                ) {
+                  throw new Error(
+                    'Synchronization response did not match the expected upstream.'
+                  );
+                }
+
+                const { data: synchronizedBranch } =
+                  await github.rest.repos.getBranch({
+                    owner,
+                    repo: item.name,
+                    branch
+                  });
+
+                if (
+                  synchronizedBranch.name !== branch ||
+                  !/^[0-9a-f]{40}$/i.test(synchronizedBranch.commit?.sha || '')
+                ) {
+                  throw new Error(
+                    'Synchronized target branch could not be verified.'
+                  );
+                }
 
                 core.info(
                   `${item.name}: synchronization completed.`
@@ -183,7 +238,7 @@ jobs:
                   repo: item.name,
                   upstream: item.upstream,
                   status: 'PASS',
-                  details: mergeType
+                  details: `${response.merge_type}; target branch verified`
                 });
 
               } catch (error) {
@@ -232,6 +287,10 @@ jobs:
             await core.summary
               .addHeading('Upstream Synchronization Report')
               .addRaw(
+                `Mode: ${dryRun ? 'DRY RUN (read-only)' : 'SYNCHRONIZE'}`,
+                true
+              )
+              .addRaw(
                 `Executed at: ${new Date().toISOString()}`,
                 true
               )
@@ -254,7 +313,7 @@ jobs:
                 ])
               ])
               .addRaw(
-                `Successful: ${targets.length - failures}`,
+                `${dryRun ? 'Validated' : 'Successful'}: ${targets.length - failures}`,
                 true
               )
               .addRaw(`Failed: ${failures}`, true)
