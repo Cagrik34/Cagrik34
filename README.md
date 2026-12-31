@@ -89,19 +89,6 @@ An open-source, local-first software architecture visualization and static code 
 
 [Repository](https://github.com/Cagrik34/zenith-istanbul) · [Live Demo](https://cagrik34.github.io/zenith-istanbul/)
 
-### [Zenith Nexus | Local-First Developer Intelligence Platform](https://github.com/Cagrik34/zenith-nexus)
-
-`React` · `TypeScript` · `Vite` · `Web Workers` · `SQLite FTS5` · `WebAssembly` · `Vitest`
-
-An open-source, browser-native developer intelligence platform combining codebase analysis, knowledge management, and developer utilities.
-
-- **RepoSense:** Codebase dependency analysis and interactive topology visualization.
-- **MindVault:** Local technical note and code snippet management using SQLite FTS5 and BM25.
-- **DevForge:** JSON-to-TypeScript and Zod generation, cURL-to-Fetch translation, and WebAssembly-based execution.
-- Browser-native computation, modular frontend architecture, error boundaries, and automated testing.
-
-[Repository](https://github.com/Cagrik34/zenith-nexus) · [Live Demo](https://cagrik34.github.io/zenith-nexus/)
-
 ### Additional Projects
 
 - [Real-Time Facial Expression Classification | CNN & OpenCV](https://github.com/Cagrik34/RealTime-Face-Emotion-Recognition): Computer vision, Python, TensorFlow/Keras, OpenCV, Tkinter, and SQLite.
